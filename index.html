@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ME Law — Accounting KPI Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root{
+  --bg:#f2f4f7;--surface:#fff;--card:#fff;--border:#dde1e9;
+  --navy:#1a3a5c;--blue:#2e6da4;--green:#1d7a55;--red:#c0392b;--gold:#9a6f00;
+  --text:#1a1e2e;--muted:#6b7585;
+  --shadow:0 1px 3px rgba(0,0,0,0.07),0 4px 12px rgba(0,0,0,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;}
+
+.topbar{background:var(--navy);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,0.2);}
+.brand-logo{font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:700;color:#fff;letter-spacing:0.04em;}
+.brand-logo span{color:#c9a84c;}
+.brand-sub{font-size:0.68rem;color:rgba(255,255,255,0.5);letter-spacing:0.14em;text-transform:uppercase;font-family:'DM Mono',monospace;margin-top:1px;}
+.topbar-right{display:flex;align-items:center;gap:1.5rem;}
+.upload-btn{background:#c9a84c;color:#000;border:none;padding:0.5rem 1.3rem;border-radius:5px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:0.78rem;cursor:pointer;letter-spacing:0.05em;text-transform:uppercase;transition:opacity 0.18s;}
+.upload-btn:hover{opacity:0.85;}
+#file-input{display:none;}
+.last-updated{font-size:0.72rem;color:rgba(255,255,255,0.5);font-family:'DM Mono',monospace;}
+
+.period-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;box-shadow:0 1px 3px rgba(0,0,0,0.04);}
+.period-tab{padding:0.85rem 1.4rem;font-size:0.76rem;font-weight:500;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.18s;}
+.period-tab:hover{color:var(--navy);}
+.period-tab.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:600;}
+
+.main{padding:2rem;max-width:1600px;margin:0 auto;}
+.sec{font-size:0.66rem;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);margin-bottom:0.85rem;margin-top:2rem;padding-left:2px;}
+.sec:first-of-type{margin-top:0;}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:2rem;box-shadow:var(--shadow);}
+.kpi-card{background:var(--card);padding:1.35rem 1.4rem;display:flex;flex-direction:column;gap:0.35rem;transition:background 0.12s;border-top:3px solid var(--c,var(--border));}
+.kpi-card:hover{background:#f7f9fc;}
+.kl{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);font-family:'DM Mono',monospace;}
+.kv{font-family:'Cormorant Garamond',serif;font-size:1.95rem;font-weight:700;color:var(--text);line-height:1.1;}
+.kv.navy{color:var(--navy);}
+.kv.blue{color:var(--blue);}
+.kv.green{color:var(--green);}
+.kv.red{color:var(--red);}
+.kv.gold{color:var(--gold);}
+.ks{font-size:0.7rem;color:var(--muted);font-family:'DM Mono',monospace;}
+.ks.good{color:var(--green);}
+.ks.bad{color:var(--red);}
+
+/* TRUST */
+.trust-banner{background:linear-gradient(120deg,#1a3a5c 0%,#2354820 100%,#2e6da4 100%);border-radius:10px;padding:1.4rem 2rem;display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;box-shadow:var(--shadow);flex-wrap:wrap;gap:1rem;background:linear-gradient(120deg,#1a3a5c,#2e6da4);}
+.ti{display:flex;gap:2.5rem;flex-wrap:wrap;}
+.tl{font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.55);margin-bottom:0.25rem;}
+.tv{font-family:'Cormorant Garamond',serif;font-size:1.75rem;font-weight:700;color:#fff;}
+.tbadge{font-size:0.7rem;font-family:'DM Mono',monospace;color:#c9a84c;letter-spacing:0.05em;}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.5rem;box-shadow:var(--shadow);}
+.ct{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:1.1rem;}
+.cc{position:relative;height:230px;}
+
+/* TABLE */
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:2rem;box-shadow:var(--shadow);}
+.th-row{padding:0.9rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:#f7f9fc;}
+.th-title{font-family:'DM Mono',monospace;font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);}
+.ts{background:#fff;border:1px solid var(--border);border-radius:5px;padding:0.32rem 0.7rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.78rem;width:210px;outline:none;transition:border-color 0.18s;}
+.ts:focus{border-color:var(--blue);}
+table{width:100%;border-collapse:collapse;font-size:0.8rem;}
+thead th{padding:0.65rem 1.4rem;text-align:left;font-family:'DM Mono',monospace;font-size:0.63rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);background:#f7f9fc;font-weight:500;white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);transition:background 0.1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#f0f4f8;}
+tbody td{padding:0.75rem 1.4rem;}
+.badge{display:inline-flex;align-items:center;padding:0.16rem 0.6rem;border-radius:4px;font-size:0.63rem;font-family:'DM Mono',monospace;letter-spacing:0.06em;font-weight:500;white-space:nowrap;}
+.badge.ov90{background:#fce8e6;color:#922b21;}
+.badge.ov30{background:#fef3cd;color:#7d5a00;}
+.badge.curr{background:#e6f4ed;color:#1d7a55;}
+.mono{font-family:'DM Mono',monospace;}
+.bold{font-weight:600;}
+.dim{color:var(--muted);}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;align-items:center;justify-content:center;}
+.overlay.show{display:flex;}
+.modal{background:#fff;border-radius:12px;padding:2rem;max-width:560px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,0.18);}
+.modal h2{font-family:'Cormorant Garamond',serif;font-size:1.45rem;color:var(--navy);margin-bottom:0.5rem;}
+.modal p{color:var(--muted);font-size:0.8rem;margin-bottom:1.1rem;line-height:1.65;}
+.inote{background:#f0f4f8;border-left:3px solid var(--blue);border-radius:0 6px 6px 0;padding:1rem 1.2rem;font-size:0.78rem;color:var(--text);line-height:1.85;margin-bottom:1rem;}
+.inote strong{color:var(--navy);}
+.drop{border:2px dashed var(--border);border-radius:6px;padding:1.8rem;text-align:center;color:var(--muted);font-size:0.8rem;cursor:pointer;transition:all 0.18s;margin-bottom:1rem;}
+.drop:hover{border-color:var(--blue);color:var(--blue);background:#f5f8fc;}
+.mactions{display:flex;gap:1rem;justify-content:flex-end;}
+.btn-g{background:none;border:1px solid var(--border);color:var(--muted);padding:0.48rem 1.2rem;border-radius:5px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.8rem;transition:all 0.18s;}
+.btn-g:hover{color:var(--navy);border-color:var(--navy);}
+
+.no-data{text-align:center;padding:2.5rem;color:var(--muted);font-family:'DM Mono',monospace;font-size:0.76rem;letter-spacing:0.05em;}
+
+/* INTRO CARD */
+.intro{background:#fff;border:1px solid var(--border);border-radius:10px;padding:1.5rem 2rem;margin-bottom:2rem;box-shadow:var(--shadow);}
+.intro h3{font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:var(--navy);margin-bottom:1rem;}
+.rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:0.85rem;}
+.ri{background:#f7f9fc;border-radius:6px;padding:0.85rem 1rem;border:1px solid var(--border);}
+.rn{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--blue);letter-spacing:0.08em;margin-bottom:0.25rem;}
+.rname{font-size:0.8rem;font-weight:500;color:var(--text);}
+.rpath{font-size:0.7rem;color:var(--muted);margin-top:0.15rem;}
+.intro-note{margin-top:1rem;font-size:0.76rem;color:var(--muted);line-height:1.6;}
+
+@media(max-width:900px){.charts-grid{grid-template-columns:1fr;}.ti{gap:1.2rem;}}
+@media(max-width:600px){.main{padding:1rem;}.kpi-grid{grid-template-columns:1fr 1fr;}.brand-sub{display:none;}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="brand-logo">ME <span>Law</span></div>
+    <div class="brand-sub">Accounting KPI Dashboard</div>
+  </div>
+  <div class="topbar-right">
+    <span class="last-updated" id="lbl">No data loaded</span>
+    <button class="upload-btn" onclick="openModal()">⬆ Import CosmoLex</button>
+    <input type="file" id="file-input" accept=".csv,.xlsx" multiple onchange="handleFiles(event)"/>
+  </div>
+</div>
+
+<div class="period-bar">
+  <div class="period-tab active" onclick="setPeriod('all',this)">All Data</div>
+  <div class="period-tab" onclick="setPeriod('today',this)">Today</div>
+  <div class="period-tab" onclick="setPeriod('week',this)">This Week</div>
+  <div class="period-tab" onclick="setPeriod('month',this)">This Month</div>
+  <div class="period-tab" onclick="setPeriod('year',this)">This Year</div>
+</div>
+
+<div class="main">
+
+  <div class="intro" id="intro">
+    <h3>How to Import Your CosmoLex Reports</h3>
+    <div class="rg">
+      <div class="ri"><div class="rn">REPORT 1</div><div class="rname">Accounts Receivable</div><div class="rpath">Accounting (Matters) → Accounts Receivable</div></div>
+      <div class="ri"><div class="rn">REPORT 2</div><div class="rname">Invoice Journal</div><div class="rpath">Accounting (Matters) → Invoice Journal</div></div>
+      <div class="ri"><div class="rn">REPORT 3</div><div class="rname">Time Keepers Time Report</div><div class="rpath">Billing → Time Keepers Time Report</div></div>
+      <div class="ri"><div class="rn">REPORT 4</div><div class="rname">WIP Summary</div><div class="rpath">Billing → WIP Summary</div></div>
+      <div class="ri"><div class="rn">REPORT 5</div><div class="rname">Trust Ledger Balance</div><div class="rpath">Trust → Trust Ledger Balance</div></div>
+      <div class="ri"><div class="rn">REPORT 6 · OPTIONAL</div><div class="rname">Financial Productivity Report</div><div class="rpath">Financial Productivity → Financial Productivity Report</div></div>
+    </div>
+    <div class="intro-note">Upload each report as <strong>.xlsx</strong> (direct export from CosmoLex) <em>or</em> as <strong>.csv</strong> (File → Save As → CSV in Excel). Select all files at once using the Import button above.</div>
+  </div>
+
+  <div class="sec">Accounts Receivable</div>
+  <div class="kpi-grid" id="kpi-ar"></div>
+
+  <div class="sec">Invoicing</div>
+  <div class="kpi-grid" id="kpi-inv"></div>
+
+  <div class="sec">Trust Accounting</div>
+  <div class="trust-banner" id="trust-banner">
+    <span style="color:rgba(255,255,255,0.4);font-family:'DM Mono',monospace;font-size:0.8rem">Import Trust Ledger Balance to view trust data</span>
+  </div>
+
+  <div class="sec">Work In Progress (WIP)</div>
+  <div class="kpi-grid" id="kpi-wip"></div>
+
+  <div class="sec">Timekeepers &amp; Productivity</div>
+  <div class="kpi-grid" id="kpi-tk"></div>
+
+  <div class="sec">Trends</div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="ct">Invoice Total vs. Payments Received</div><div class="cc"><canvas id="ch-inv"></canvas></div></div>
+    <div class="chart-card"><div class="ct">AR Aging Breakdown</div><div class="cc"><canvas id="ch-aging"></canvas></div></div>
+  </div>
+  <div class="charts-grid">
+    <div class="chart-card"><div class="ct">Billed Hours by Matter Owner</div><div class="cc"><canvas id="ch-hrs"></canvas></div></div>
+    <div class="chart-card"><div class="ct">WIP by Timekeeper</div><div class="cc"><canvas id="ch-wip"></canvas></div></div>
+  </div>
+
+  <div class="sec">Outstanding Invoices</div>
+  <div class="table-card">
+    <div class="th-row">
+      <span class="th-title">Accounts Receivable Detail</span>
+      <input class="ts" type="text" placeholder="Search client / matter…" oninput="searchAR(this.value)"/>
+    </div>
+    <div id="t-ar"><div class="no-data">Import Accounts Receivable report</div></div>
+  </div>
+
+  <div class="sec">Invoice Detail</div>
+  <div class="table-card">
+    <div class="th-row"><span class="th-title">Invoice Journal</span></div>
+    <div id="t-inv"><div class="no-data">Import Invoice Journal report</div></div>
+  </div>
+
+  <div class="sec">WIP by Timekeeper</div>
+  <div class="table-card">
+    <div class="th-row"><span class="th-title">WIP Summary</span></div>
+    <div id="t-wip"><div class="no-data">Import WIP Summary report</div></div>
+  </div>
+
+  <div class="sec">Timekeeper Performance</div>
+  <div class="table-card">
+    <div class="th-row"><span class="th-title">Time Keepers / Financial Productivity</span></div>
+    <div id="t-tk"><div class="no-data">Import Time Keepers Time Report or Financial Productivity Report</div></div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h2>Import CosmoLex Reports</h2>
+    <p>Upload your CosmoLex reports directly as <strong>.xlsx</strong> or as <strong>.csv</strong>. Select multiple files at once — the dashboard auto-detects each report type.</p>
+    <div class="inote">
+      <strong>Reports needed:</strong><br>
+      1. Accounts Receivable &nbsp;·&nbsp; 2. Invoice Journal<br>
+      3. Time Keepers Time Report &nbsp;·&nbsp; 4. WIP Summary<br>
+      5. Trust Ledger Balance &nbsp;·&nbsp; 6. Financial Productivity (optional)
+    </div>
+    <div class="drop" onclick="document.getElementById('file-input').click()">
+      Click to select files (.xlsx or .csv)<br>
+      <span style="font-size:0.72rem;display:block;margin-top:0.35rem">You can select all 6 files at once</span>
+    </div>
+    <div class="mactions"><button class="btn-g" onclick="closeModal()">Close</button></div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────
+let DB = { ar:[], inv:[], wip:[], tk:[], trust:[], prod:[] };
+let arAll = [];
+let period = 'all';
+let CHS = {};
+
+// ─── FORMATTERS ──────────────────────────
+const C = n => 'C$'+(+n||0).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2});
+const N = n => Math.round(+n||0).toLocaleString('en-CA');
+const P = n => (+n||0).toFixed(1)+'%';
+const clean = v => parseFloat((v||'').toString().replace(/[C$,\s]/g,''))||0;
+const hhmm = s => {
+  if(!s) return 0;
+  const p = s.toString().trim().split(':');
+  return p.length===2 ? parseInt(p[0])+parseInt(p[1])/60 : parseFloat(s)||0;
+};
+
+// ─── READ FILE (xlsx OR csv) ──────────────
+function readFile(file) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:'array'});
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        // Convert to array of arrays
+        const aoa = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+        res({name:file.name, aoa});
+      } catch(err) {
+        res({name:file.name, aoa:[]});
+      }
+    };
+    r.readAsArrayBuffer(file);
+  });
+}
+
+// ─── FIND DATA HEADER ROW ─────────────────
+// CosmoLex reports have ~15 filter rows before the real data header.
+// We find the header by matching the first cell AND requiring at least 3 non-empty cells in the row
+// (filter rows only have 2 columns: key + value).
+function findHeader(aoa, markers) {
+  for(let i=0;i<aoa.length;i++){
+    const first = (aoa[i][0]||'').toString().trim();
+    const nonEmpty = aoa[i].filter(c => (c||'').toString().trim() !== '').length;
+    if(markers.some(m => first===m) && nonEmpty >= 3) return i;
+  }
+  return -1;
+}
+
+function aoaToRows(aoa, headerIdx) {
+  if(headerIdx<0) return [];
+  const headers = aoa[headerIdx].map(h=>(h||'').toString().trim());
+  return aoa.slice(headerIdx+1)
+    .filter(row => row.some(c => c!==''))
+    .map(row => {
+      const obj={};
+      headers.forEach((h,i) => obj[h]=(row[i]!==undefined?row[i]:'').toString().trim());
+      return obj;
+    });
+}
+
+// ─── DETECT REPORT TYPE ───────────────────
+function detect(name, aoa) {
+  const flat = aoa.slice(0,5).map(r=>r.join(' ')).join(' ').toLowerCase();
+  const n = name.toLowerCase();
+  if(flat.includes('account receivable') || n.includes('accounts-receivable') || n.includes('accounts_receivable')) return 'ar';
+  if(flat.includes('invoice breakdown') || n.includes('invoice-journal') || n.includes('invoice_journal')) return 'inv';
+  if(flat.includes('wip summary') || n.includes('wip')) return 'wip';
+  if(flat.includes('timekeepers time report') || n.includes('time-keeper') || n.includes('time_keeper')) return 'tk';
+  if(flat.includes('trust ledger balance') || n.includes('trust-ledger') || n.includes('trust_ledger')) return 'trust';
+  if(flat.includes('productivity report') || n.includes('productivity')) return 'prod';
+  return 'unknown';
+}
+
+// ─── PARSE WIP (block format) ─────────────
+function parseWIP(aoa) {
+  const result = [];
+  let tk = null;
+  for(let i=0;i<aoa.length;i++){
+    const row = aoa[i];
+    const c0 = (row[0]||'').toString().trim();
+    const c1 = (row[1]||'').toString().trim();
+    // Timekeeper name: non-empty c0, empty rest, not a known keyword
+    const isKw = ['ME Law','WIP','For Matter','Only Billable','Summary by','Filter','Firm Summary','Hours','Fee','Soft','Hard','WIP Total',''].includes(c0)
+      || c0.includes('Filter') || c0.includes(':') || c1!=='';
+    if(c0 && !isKw && row.slice(1).every(v=>(v||'')==='')) {
+      tk = c0;
+    }
+    if(tk && c0==='WIP Total') {
+      const entry = {
+        tk, current:clean(row[1]), d31:clean(row[2]), d61:clean(row[3]),
+        d91:clean(row[4]), d120:clean(row[5]), total:clean(row[6])
+      };
+      if(entry.total>0) {
+        // find matching entry or push
+        const ex = result.find(r=>r.tk===tk);
+        if(ex) Object.assign(ex,entry);
+        else result.push(entry);
+      }
+    }
+    if(tk && c0==='Hours') {
+      const ex = result.find(r=>r.tk===tk);
+      if(ex) ex.hours = (row[6]||row[5]||'0:00').toString();
+    }
+  }
+  return result;
+}
+
+// ─── HANDLE FILES ─────────────────────────
+async function handleFiles(e) {
+  closeModal();
+  const files = Array.from(e.target.files);
+  if(!files.length) return;
+  DB = {ar:[],inv:[],wip:[],tk:[],trust:[],prod:[]};
+  const loaded=[];
+
+  const all = await Promise.all(files.map(readFile));
+  all.forEach(({name,aoa}) => {
+    if(!aoa.length) return;
+    const type = detect(name, aoa);
+    if(type==='ar'){
+      const hi = findHeader(aoa,['Invoice Date']);
+      DB.ar = aoaToRows(aoa,hi).filter(r=>r['Invoice Date']||r['Invoice #']);
+      loaded.push('AR');
+    } else if(type==='inv'){
+      const hi = findHeader(aoa,['Date']);
+      DB.inv = aoaToRows(aoa,hi).filter(r=>r['Date']||r['Invoice #']);
+      loaded.push('Invoices');
+    } else if(type==='wip'){
+      DB.wip = parseWIP(aoa);
+      loaded.push('WIP');
+    } else if(type==='tk'){
+      const hi = findHeader(aoa,['TimeKeeper']);
+      DB.tk = aoaToRows(aoa,hi).filter(r=>r['TimeKeeper']&&r['TimeKeeper'].length>0);
+      loaded.push('Time Report');
+    } else if(type==='trust'){
+      const hi = findHeader(aoa,['Client-Matter']);
+      DB.trust = aoaToRows(aoa,hi).filter(r=>r['Client-Matter']||r['Balance']);
+      loaded.push('Trust');
+    } else if(type==='prod'){
+      const hi = findHeader(aoa,['Matter Owner']);
+      DB.prod = aoaToRows(aoa,hi).filter(r=>r['Matter Owner']&&r['Matter Owner'].trim()!=='Total'&&r['Fees Billed']!==undefined);
+      loaded.push('Productivity');
+    }
+  });
+
+  if(!loaded.length){
+    alert('Could not detect any CosmoLex reports. Make sure you are uploading the original .xlsx files exported directly from CosmoLex, or CSV files saved from those exports.');
+    return;
+  }
+  arAll = DB.ar;
+  document.getElementById('lbl').textContent = loaded.join(', ')+' · '+new Date().toLocaleDateString('en-CA');
+  document.getElementById('intro').style.display='none';
+  renderAll();
+  e.target.value='';
+}
+
+// ─── PERIOD FILTER ────────────────────────
+function byPeriod(rows, dateField) {
+  if(period==='all') return rows;
+  const now=new Date(), cut=new Date();
+  if(period==='today') cut.setHours(0,0,0,0);
+  else if(period==='week') cut.setDate(now.getDate()-7);
+  else if(period==='month') cut.setMonth(now.getMonth()-1);
+  else if(period==='year') cut.setFullYear(now.getFullYear()-1);
+  return rows.filter(r=>{const d=new Date(r[dateField]);return !isNaN(d)&&d>=cut;});
+}
+
+// ─── RENDER ───────────────────────────────
+function renderAll(){
+  renderAR();
+  renderInv();
+  renderTrust();
+  renderWIP();
+  renderTK();
+  renderCharts();
+}
+
+// AR
+function renderAR(){
+  const rows = byPeriod(DB.ar,'Invoice Date');
+  const total = rows.reduce((s,r)=>s+clean(r['Balance']),0);
+  const ov30 = rows.filter(r=>+(r['Aging']||0)>30).reduce((s,r)=>s+clean(r['Balance']),0);
+  const ov90 = rows.filter(r=>+(r['Aging']||0)>90).reduce((s,r)=>s+clean(r['Balance']),0);
+  const ages = rows.map(r=>+(r['Aging']||0));
+  const avg = ages.length ? ages.reduce((a,b)=>a+b,0)/ages.length : 0;
+  kpi('kpi-ar',[
+    {l:'Total AR Outstanding', v:C(total), c:'navy', col:'#1a3a5c'},
+    {l:'Overdue > 30 Days', v:C(ov30), c:'red', col:'#c0392b'},
+    {l:'Overdue > 90 Days', v:C(ov90), c:'red', col:'#922b21'},
+    {l:'Open Invoices', v:N(rows.length), c:'blue', col:'#2e6da4'},
+    {l:'Avg Invoice Age', v:Math.round(avg)+' days', c:avg>60?'red':avg>30?'gold':'green', col:avg>60?'#c0392b':'#1d7a55'},
+  ]);
+
+  const ac=document.getElementById('t-ar');
+  if(!rows.length){ac.innerHTML='<div class="no-data">No AR data for this period</div>';return;}
+  const sorted=[...rows].sort((a,b)=>+(b['Aging']||0)-+(a['Aging']||0));
+  ac.innerHTML=`<div style="overflow-x:auto"><table>
+    <thead><tr><th>Invoice Date</th><th>Invoice #</th><th>Client</th><th>Matter</th><th>File #</th><th>Matter Owner</th><th>Balance</th><th>Due Date</th><th>Aging</th><th>Status</th></tr></thead>
+    <tbody>${sorted.map(r=>{
+      const age=+(r['Aging']||0);
+      const [sc,sl]=age>90?['ov90','90+ DAYS']:age>30?['ov30','OVERDUE']:['curr','CURRENT'];
+      return`<tr>
+        <td class="mono" style="font-size:.75rem">${r['Invoice Date']}</td>
+        <td class="mono" style="font-size:.75rem">${r['Invoice #']}</td>
+        <td class="bold">${r['Client']}</td>
+        <td class="dim" style="font-size:.78rem">${r['Matter']}</td>
+        <td class="mono dim" style="font-size:.73rem">${r['Matter-File#']}</td>
+        <td style="font-size:.78rem">${r['Matter Owner']}</td>
+        <td class="mono bold">${C(clean(r['Balance']))}</td>
+        <td class="mono" style="font-size:.75rem">${r['Due Date']}</td>
+        <td class="mono bold" style="color:${age>90?'var(--red)':age>30?'var(--gold)':'var(--green)'}">${age}</td>
+        <td><span class="badge ${sc}">${sl}</span></td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+// Invoices
+function renderInv(){
+  const rows = byPeriod(DB.inv,'Date');
+  const tot=rows.reduce((s,r)=>s+clean(r['Total']),0);
+  const fees=rows.reduce((s,r)=>s+clean(r['Fees']),0);
+  const hst=rows.reduce((s,r)=>s+clean(r['HST']),0);
+  const pay=rows.reduce((s,r)=>s+clean(r['Payment']),0);
+  const bal=rows.reduce((s,r)=>s+clean(r['Balance']),0);
+  const cr=tot>0?pay/tot*100:0;
+  kpi('kpi-inv',[
+    {l:'Total Invoiced', v:C(tot), c:'navy', col:'#1a3a5c'},
+    {l:'Fees (ex. HST)', v:C(fees), c:'blue', col:'#2e6da4'},
+    {l:'HST Collected', v:C(hst), c:'gold', col:'#9a6f00'},
+    {l:'Payments Received', v:C(pay), c:'green', col:'#1d7a55'},
+    {l:'Unpaid Balance', v:C(bal), c:bal>0?'red':'green', col:'#c0392b'},
+    {l:'Collection Rate', v:P(cr), c:cr>=80?'green':'red', col:cr>=80?'#1d7a55':'#c0392b', s:cr>=80?'✓ On target':'⚠ Below 80% target', sc:cr>=80?'good':'bad'},
+  ]);
+
+  const ic=document.getElementById('t-inv');
+  if(!rows.length){ic.innerHTML='<div class="no-data">No invoice data for this period</div>';return;}
+  ic.innerHTML=`<div style="overflow-x:auto"><table>
+    <thead><tr><th>Date</th><th>Invoice #</th><th>Client — Matter</th><th>Fees</th><th>HST</th><th>Total</th><th>Payment</th><th>Balance</th></tr></thead>
+    <tbody>${rows.slice(0,50).map(r=>`<tr>
+      <td class="mono" style="font-size:.75rem">${r['Date']}</td>
+      <td class="mono" style="font-size:.75rem">${r['Invoice #']}</td>
+      <td class="bold" style="font-size:.8rem">${r['Client-Matter']}</td>
+      <td class="mono">${C(clean(r['Fees']))}</td>
+      <td class="mono dim">${C(clean(r['HST']))}</td>
+      <td class="mono bold">${C(clean(r['Total']))}</td>
+      <td class="mono" style="color:var(--green)">${C(clean(r['Payment']))}</td>
+      <td class="mono" style="color:${clean(r['Balance'])>0?'var(--red)':'var(--green)'}">${C(clean(r['Balance']))}</td>
+    </tr>`).join('')}</tbody></table></div>
+    ${rows.length>50?`<div style="text-align:center;padding:.7rem;font-size:.72rem;color:var(--muted);font-family:'DM Mono',monospace">Showing 50 of ${rows.length}</div>`:''}`;
+}
+
+// Trust
+function renderTrust(){
+  const rows=DB.trust;
+  const total=rows.reduce((s,r)=>s+clean(r['Balance']),0);
+  const open=rows.filter(r=>(r['Current Status']||'').toLowerCase()==='open').length;
+  const closed=rows.filter(r=>(r['Current Status']||'').toLowerCase()==='closed').length;
+  document.getElementById('trust-banner').innerHTML=`
+    <div class="ti">
+      <div><div class="tl">Total Trust Balance</div><div class="tv">${C(total)}</div></div>
+      <div><div class="tl">Open Trust Matters</div><div class="tv">${open}</div></div>
+      <div><div class="tl">Closed Matters (w/ balance)</div><div class="tv" style="color:rgba(255,255,255,0.65)">${closed}</div></div>
+      <div><div class="tl">Total Matters</div><div class="tv" style="color:rgba(255,255,255,0.65)">${rows.length}</div></div>
+    </div>
+    <div class="tbadge">✓ ME Law Professional Corporation · Main Trust Account</div>`;
+}
+
+// WIP
+function renderWIP(){
+  const wip=DB.wip;
+  const tot=wip.reduce((s,r)=>s+(r.total||0),0);
+  const curr=wip.reduce((s,r)=>s+(r.current||0),0);
+  const ov=wip.reduce((s,r)=>s+(r.d31||0)+(r.d61||0)+(r.d91||0)+(r.d120||0),0);
+  const o120=wip.reduce((s,r)=>s+(r.d120||0),0);
+  kpi('kpi-wip',[
+    {l:'Total WIP', v:C(tot), c:'navy', col:'#1a3a5c'},
+    {l:'Current (0–30 days)', v:C(curr), c:'green', col:'#1d7a55'},
+    {l:'Overdue WIP (30+ days)', v:C(ov), c:ov>0?'red':'green', col:'#c0392b'},
+    {l:'WIP > 120 Days', v:C(o120), c:'red', col:'#922b21'},
+    {l:'Timekeepers w/ WIP', v:wip.length, c:'blue', col:'#2e6da4'},
+  ]);
+
+  const wc=document.getElementById('t-wip');
+  if(!wip.length){wc.innerHTML='<div class="no-data">No WIP data loaded</div>';return;}
+  const sorted=[...wip].sort((a,b)=>b.total-a.total);
+  wc.innerHTML=`<div style="overflow-x:auto"><table>
+    <thead><tr><th>Timekeeper</th><th>Current</th><th>31–60 Days</th><th>61–90 Days</th><th>91–120 Days</th><th>&gt;120 Days</th><th>Total WIP</th></tr></thead>
+    <tbody>${sorted.map(r=>`<tr>
+      <td class="bold" style="color:var(--navy)">${r.tk}</td>
+      <td class="mono" style="color:var(--green)">${C(r.current)}</td>
+      <td class="mono" style="color:${r.d31>0?'var(--gold)':'var(--muted)'}">${C(r.d31)}</td>
+      <td class="mono" style="color:${r.d61>0?'var(--red)':'var(--muted)'}">${C(r.d61)}</td>
+      <td class="mono" style="color:${r.d91>0?'var(--red)':'var(--muted)'}">${C(r.d91)}</td>
+      <td class="mono" style="color:${r.d120>0?'var(--red)':'var(--muted)'}">${C(r.d120)}</td>
+      <td class="mono bold" style="color:var(--navy)">${C(r.total)}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+// Timekeepers
+function renderTK(){
+  const prod=DB.prod;
+  const tk=DB.tk.filter(r=>hhmm(r['Billed Hrs'])>0||hhmm(r['Unbilled Hrs (Billable)'])>0);
+
+  if(prod.length){
+    const totFees=prod.reduce((s,r)=>s+clean(r['Fees Billed']),0);
+    const totColl=prod.reduce((s,r)=>s+clean(r['Amount Collected']),0);
+    const totHrs=prod.reduce((s,r)=>s+hhmm(r['Billed Hours']),0);
+    const totEntered=prod.reduce((s,r)=>s+hhmm(r['Time Entered']),0);
+    const real=totFees>0?totColl/totFees*100:0;
+    kpi('kpi-tk',[
+      {l:'Total Fees Billed', v:C(totFees), c:'navy', col:'#1a3a5c'},
+      {l:'Amount Collected', v:C(totColl), c:'green', col:'#1d7a55'},
+      {l:'Total Billed Hours', v:totHrs.toFixed(1)+'h', c:'blue', col:'#2e6da4'},
+      {l:'Time Entered', v:totEntered.toFixed(1)+'h', c:'', col:'#7a8595'},
+      {l:'Realization Rate', v:P(real), c:real>=85?'green':'gold', col:'#9a6f00'},
+    ]);
+    document.getElementById('t-tk').innerHTML=`<div style="overflow-x:auto"><table>
+      <thead><tr><th>Matter Owner</th><th>Time Entered</th><th>Billed Hours</th><th>Fees Billed</th><th>Discounts</th><th>Net Fees</th><th>Amount Collected</th></tr></thead>
+      <tbody>${prod.map(r=>`<tr>
+        <td class="bold">${r['Matter Owner']}</td>
+        <td class="mono">${r['Time Entered']||'—'}</td>
+        <td class="mono">${r['Billed Hours']||'—'}</td>
+        <td class="mono">${C(clean(r['Fees Billed']))}</td>
+        <td class="mono" style="color:var(--red)">${clean(r['Discounts'])<0?C(Math.abs(clean(r['Discounts']))):'—'}</td>
+        <td class="mono">${C(clean(r['Net Fees']))}</td>
+        <td class="mono bold" style="color:var(--green)">${C(clean(r['Amount Collected']))}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } else if(tk.length){
+    const totB=tk.reduce((s,r)=>s+hhmm(r['Billed Hrs']),0);
+    const totU=tk.reduce((s,r)=>s+hhmm(r['Unbilled Hrs (Billable)']),0);
+    const totA=tk.reduce((s,r)=>s+clean(r['Billed Amount']),0);
+    const totP=tk.reduce((s,r)=>s+clean(r['Paid Amount']),0);
+    kpi('kpi-tk',[
+      {l:'Total Billed Hours', v:totB.toFixed(1)+'h', c:'navy', col:'#1a3a5c'},
+      {l:'Unbilled Hrs (Billable)', v:totU.toFixed(1)+'h', c:'gold', col:'#9a6f00'},
+      {l:'Billed Amount', v:C(totA), c:'blue', col:'#2e6da4'},
+      {l:'Paid Amount', v:C(totP), c:'green', col:'#1d7a55'},
+    ]);
+    document.getElementById('t-tk').innerHTML=`<div style="overflow-x:auto"><table>
+      <thead><tr><th>Timekeeper</th><th>Unbilled (Billable)</th><th>Non-Billable</th><th>Billed Hrs</th><th>Billed Amount</th><th>Paid Amount</th></tr></thead>
+      <tbody>${tk.map(r=>`<tr>
+        <td class="bold">${r['TimeKeeper']}</td>
+        <td class="mono">${r['Unbilled Hrs (Billable)']||'—'}</td>
+        <td class="mono dim">${r['Unbilled Hrs (Non Billable)']||'—'}</td>
+        <td class="mono bold">${r['Billed Hrs']||'—'}</td>
+        <td class="mono">${C(clean(r['Billed Amount']))}</td>
+        <td class="mono" style="color:var(--green)">${C(clean(r['Paid Amount']))}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } else {
+    kpi('kpi-tk',[{l:'No Data', v:'—', c:''}]);
+  }
+}
+
+// Charts
+function renderCharts(){
+  Object.values(CHS).forEach(c=>{try{c.destroy()}catch(e){}});
+  CHS={};
+  const grid='rgba(0,0,0,0.05)',tick='#9aa0ad',mono={family:'DM Mono',size:10};
+  const ax={grid:{color:grid},ticks:{color:tick,font:mono}};
+
+  // Invoice vs payments
+  const inv=DB.inv.slice(-20);
+  CHS.inv=new Chart('ch-inv',{type:'bar',data:{
+    labels:inv.map(r=>(r['Invoice #']||'').toString().substring(0,6)),
+    datasets:[
+      {label:'Total',data:inv.map(r=>clean(r['Total'])),backgroundColor:'rgba(26,58,92,0.72)',borderRadius:3},
+      {label:'Payment',data:inv.map(r=>clean(r['Payment'])),backgroundColor:'rgba(29,122,85,0.72)',borderRadius:3},
+    ]},options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:tick,font:mono}}},
+      scales:{x:ax,y:{...ax,ticks:{...ax.ticks,callback:v=>'C$'+v.toLocaleString()}}}}});
+
+  // AR aging donut
+  const ag=[0,0,0,0,0];
+  DB.ar.forEach(r=>{
+    const a=+(r['Aging']||0),b=clean(r['Balance']);
+    if(a<=30)ag[0]+=b; else if(a<=60)ag[1]+=b; else if(a<=90)ag[2]+=b; else if(a<=120)ag[3]+=b; else ag[4]+=b;
+  });
+  CHS.aging=new Chart('ch-aging',{type:'doughnut',data:{
+    labels:['0–30 days','31–60 days','61–90 days','91–120 days','120+ days'],
+    datasets:[{data:ag,backgroundColor:['#1d7a55','#9a6f00','#2e6da4','#c0392b','#7b241c'],borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{legend:{position:'right',labels:{color:tick,font:mono,boxWidth:12,padding:10}}}}});
+
+  // Hours by matter owner / TK
+  const prod=DB.prod.filter(r=>hhmm(r['Billed Hours'])>0).sort((a,b)=>hhmm(b['Billed Hours'])-hhmm(a['Billed Hours']));
+  const tkH=DB.tk.filter(r=>hhmm(r['Billed Hrs'])>0).sort((a,b)=>hhmm(b['Billed Hrs'])-hhmm(a['Billed Hrs']));
+  const hL=prod.length?prod.map(r=>r['Matter Owner']):tkH.map(r=>r['TimeKeeper']);
+  const hD=prod.length?prod.map(r=>+hhmm(r['Billed Hours']).toFixed(1)):tkH.map(r=>+hhmm(r['Billed Hrs']).toFixed(1));
+  CHS.hrs=new Chart('ch-hrs',{type:'bar',data:{
+    labels:hL.length?hL:['No data'],
+    datasets:[{data:hD.length?hD:[0],backgroundColor:'rgba(26,58,92,0.72)',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{...ax,ticks:{...ax.ticks,callback:v=>v+'h'}},y:ax}}});
+
+  // WIP stacked by TK
+  const ws=[...DB.wip].sort((a,b)=>b.total-a.total).slice(0,10);
+  CHS.wip=new Chart('ch-wip',{type:'bar',data:{
+    labels:ws.length?ws.map(r=>r.tk):['No data'],
+    datasets:[
+      {label:'Current',data:ws.map(r=>r.current),backgroundColor:'rgba(29,122,85,0.82)',borderRadius:2},
+      {label:'31–60d',data:ws.map(r=>r.d31),backgroundColor:'rgba(154,111,0,0.82)',borderRadius:2},
+      {label:'61–90d',data:ws.map(r=>r.d61),backgroundColor:'rgba(46,109,164,0.75)',borderRadius:2},
+      {label:'>90d',data:ws.map(r=>(r.d91||0)+(r.d120||0)),backgroundColor:'rgba(192,57,43,0.82)',borderRadius:2},
+    ]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,labels:{color:tick,font:mono,boxWidth:10,padding:7}},
+        tooltip:{callbacks:{label:ctx=>'C$'+ctx.raw.toLocaleString()}}},
+      scales:{x:{...ax,stacked:true,ticks:{...ax.ticks,callback:v=>'C$'+v.toLocaleString()}},y:{...ax,stacked:true}}}});
+}
+
+// KPI helper
+function kpi(id,cards){
+  document.getElementById(id).innerHTML=cards.map(c=>`
+    <div class="kpi-card" style="--c:${c.col||'var(--border)'}">
+      <div class="kl">${c.l}</div>
+      <div class="kv ${c.c||''}">${c.v}</div>
+      ${c.s?`<div class="ks ${c.sc||''}">${c.s}</div>`:''}
+    </div>`).join('');
+}
+
+// Search AR
+function searchAR(q){
+  const ql=q.toLowerCase();
+  const rows=ql?arAll.filter(r=>Object.values(r).some(v=>v.toString().toLowerCase().includes(ql))):DB.ar;
+  const sorted=[...rows].sort((a,b)=>+(b['Aging']||0)-+(a['Aging']||0));
+  const ac=document.getElementById('t-ar');
+  if(!sorted.length){ac.innerHTML='<div class="no-data">No results</div>';return;}
+  ac.innerHTML=`<div style="overflow-x:auto"><table>
+    <thead><tr><th>Invoice Date</th><th>Invoice #</th><th>Client</th><th>Matter</th><th>File #</th><th>Matter Owner</th><th>Balance</th><th>Due Date</th><th>Aging</th><th>Status</th></tr></thead>
+    <tbody>${sorted.map(r=>{
+      const age=+(r['Aging']||0);
+      const [sc,sl]=age>90?['ov90','90+ DAYS']:age>30?['ov30','OVERDUE']:['curr','CURRENT'];
+      return`<tr>
+        <td class="mono" style="font-size:.75rem">${r['Invoice Date']}</td>
+        <td class="mono" style="font-size:.75rem">${r['Invoice #']}</td>
+        <td class="bold">${r['Client']}</td>
+        <td class="dim" style="font-size:.78rem">${r['Matter']}</td>
+        <td class="mono dim" style="font-size:.73rem">${r['Matter-File#']}</td>
+        <td style="font-size:.78rem">${r['Matter Owner']}</td>
+        <td class="mono bold">${C(clean(r['Balance']))}</td>
+        <td class="mono" style="font-size:.75rem">${r['Due Date']}</td>
+        <td class="mono bold" style="color:${age>90?'var(--red)':age>30?'var(--gold)':'var(--green)'}">${age}</td>
+        <td><span class="badge ${sc}">${sl}</span></td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+// Period
+function setPeriod(p,el){
+  period=p;
+  document.querySelectorAll('.period-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if(DB.ar.length||DB.inv.length) renderAll();
+}
+
+// Modal
+function openModal(){document.getElementById('modal').classList.add('show');}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+</script>
+</body>
+</html>
